@@ -11,6 +11,7 @@ const {
 } = require("./services/ballSimulator");
 const matchRoutes = require("./routes/matchRoutes");
 const ballRoutes = require("./routes/ballRoutes");
+const { initializeWebSocket } = require("./websocket/matchSocket");
 
 // Load environment variables
 dotenv.config();
@@ -52,10 +53,13 @@ const startServer = async () => {
 
     const PORT = process.env.PORT || 5000;
 
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-      startBallSimulator();
-    });
+    const server = app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+
+  initializeWebSocket(server);
+
+  startBallSimulator();
+});
 
   } catch (error) {
     console.error("Startup Error:", error);
