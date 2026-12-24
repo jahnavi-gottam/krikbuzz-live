@@ -2,6 +2,7 @@
 const Match = require("../models/Match");
 const Ball = require("../models/ball");
 const { broadcastBall } = require("../websocket/matchSocket");
+const { scoreCompletedOver } = require("./predictionScoring");
 
 // Prevent multiple simulator intervals
 let simulatorInterval = null;
@@ -25,6 +26,18 @@ const initializeDemoMatch = async () => {
     });
 
     console.log("Demo match created!");
+  } else if (match.status === "completed") {
+    // Start a fresh demo cycle
+    match.status = "live";
+    match.innings = 1;
+    match.runs = 0;
+    match.wickets = 0;
+    match.legalBalls = 0;
+    match.runRate = 0;
+
+    await match.save();
+
+    console.log("Previous demo completed. Starting a new cycle!");
   }
 
   return match;
@@ -78,9 +91,33 @@ const generateDelivery = () => {
   };
 };
 
+// Start a fresh innings
+const startNextInnings = async (match) => {
+  if (match.innings === 1) {
+    match.innings = 2;
+
+    console.log("India innings completed!");
+    console.log("Australia innings started!");
+  } else {
+    match.innings = 1;
+
+    console.log("Australia innings completed!");
+    console.log("Starting a new demo match cycle!");
+  }
+
+  // Reset current innings scoreboard
+  match.runs = 0;
+  match.wickets = 0;
+  match.legalBalls = 0;
+  match.runRate = 0;
+
+  match.status = "live";
+
+  await match.save();
+};
+
 // Start automatic ball simulation
 const startBallSimulator = () => {
-  // Do not start another interval if one is already running
   if (simulatorInterval) {
     console.log("Ball simulator is already running.");
     return;
@@ -98,20 +135,13 @@ const startBallSimulator = () => {
         return;
       }
 
-      // Check innings completion before generating a ball
+      // Check whether the current innings has finished
       if (match.wickets >= 10 || match.legalBalls >= 300) {
-        match.status = "completed";
-        await match.save();
-
-        console.log("Demo innings completed!");
-
-        clearInterval(simulatorInterval);
-        simulatorInterval = null;
-
+        await startNextInnings(match);
         return;
       }
 
-      // Get the previous delivery
+      // Get previous delivery to maintain sequence
       const lastBall = await Ball.findOne({ matchId: "demo" })
         .sort({ seq: -1 });
 
@@ -124,17 +154,15 @@ const startBallSimulator = () => {
 
       // Store delivery in MongoDB
       const savedBall = await Ball.create({
-  matchId: "demo",
-  innings: match.innings,
-  seq,
-  over,
-  ball: ballNumber,
-  batsman: "Rohit Sharma",
-  bowler: "Pat Cummins",
-  ...delivery
-});
-
-broadcastBall(savedBall);
+        matchId: "demo",
+        innings: match.innings,
+        seq,
+        over,
+        ball: ballNumber,
+        batsman: "Rohit Sharma",
+        bowler: "Pat Cummins",
+        ...delivery
+      });
 
       // Update scoreboard
       match.runs += delivery.runs + delivery.extras;
@@ -154,20 +182,23 @@ broadcastBall(savedBall);
 
       await match.save();
 
-      console.log(
-        `Ball ${seq}: ${delivery.runs + delivery.extras} runs | Score: ${match.runs}/${match.wickets}`
-      );
+      // Broadcast immediately after saving the scoreboard
+      broadcastBall(savedBall);
 
-      // Stop immediately after the final delivery
-      if (match.wickets >= 10 || match.legalBalls >= 300) {
-        match.status = "completed";
-        await match.save();
-
-        console.log("Demo innings completed!");
-
-        clearInterval(simulatorInterval);
-        simulatorInterval = null;
+      // Score predictions after six legal deliveries
+      if (delivery.isLegal && match.legalBalls % 6 === 0) {
+        scoreCompletedOver(
+          "demo",
+          match.innings,
+          over
+        );
       }
+
+      console.log(
+        `Innings ${match.innings} | Ball ${seq} | ` +
+        `${delivery.runs + delivery.extras} runs | ` +
+        `Score: ${match.runs}/${match.wickets}`
+      );
 
     } catch (error) {
       console.error("Simulator Error:", error.message);
@@ -177,6 +208,8 @@ broadcastBall(savedBall);
     }
 
   }, 3000);
+
+  console.log("Continuous ball simulator started!");
 };
 
 module.exports = {
