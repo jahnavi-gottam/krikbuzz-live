@@ -3,6 +3,7 @@ const Match = require("../models/Match");
 const Ball = require("../models/ball");
 const { broadcastBall } = require("../websocket/matchSocket");
 const { scoreCompletedOver } = require("./predictionScoring");
+const { generateCommentary } = require("./aiService"); // AI COMMENTARY
 
 // Prevent multiple simulator intervals
 let simulatorInterval = null;
@@ -27,7 +28,6 @@ const initializeDemoMatch = async () => {
 
     console.log("Demo match created!");
   } else if (match.status === "completed") {
-    // Start a fresh demo cycle
     match.status = "live";
     match.innings = 1;
     match.runs = 0;
@@ -47,7 +47,6 @@ const initializeDemoMatch = async () => {
 const generateDelivery = () => {
   const random = Math.random();
 
-  // Wide
   if (random < 0.05) {
     return {
       runs: 0,
@@ -57,7 +56,6 @@ const generateDelivery = () => {
     };
   }
 
-  // No-ball (simplified)
   if (random < 0.08) {
     return {
       runs: 0,
@@ -67,7 +65,6 @@ const generateDelivery = () => {
     };
   }
 
-  // Wicket
   if (random < 0.15) {
     return {
       runs: 0,
@@ -77,7 +74,6 @@ const generateDelivery = () => {
     };
   }
 
-  // Normal delivery
   const possibleRuns = [0, 1, 2, 3, 4, 6];
 
   const runs =
@@ -105,12 +101,10 @@ const startNextInnings = async (match) => {
     console.log("Starting a new demo match cycle!");
   }
 
-  // Reset current innings scoreboard
   match.runs = 0;
   match.wickets = 0;
   match.legalBalls = 0;
   match.runRate = 0;
-
   match.status = "live";
 
   await match.save();
@@ -135,13 +129,11 @@ const startBallSimulator = () => {
         return;
       }
 
-      // Check whether the current innings has finished
       if (match.wickets >= 10 || match.legalBalls >= 300) {
         await startNextInnings(match);
         return;
       }
 
-      // Get previous delivery to maintain sequence
       const lastBall = await Ball.findOne({ matchId: "demo" })
         .sort({ seq: -1 });
 
@@ -152,7 +144,7 @@ const startBallSimulator = () => {
       const over = Math.floor(match.legalBalls / 6);
       const ballNumber = (match.legalBalls % 6) + 1;
 
-      // Store delivery in MongoDB
+      // Save delivery in MongoDB
       const savedBall = await Ball.create({
         matchId: "demo",
         innings: match.innings,
@@ -182,16 +174,25 @@ const startBallSimulator = () => {
 
       await match.save();
 
-      // Broadcast immediately after saving the scoreboard
+      // Broadcast ball immediately
       broadcastBall(savedBall);
+
+      // AI COMMENTARY: Generate and save in the background
+      generateCommentary(savedBall)
+        .then(async (commentary) => {
+          await Ball.findByIdAndUpdate(savedBall._id, {
+            commentary
+          });
+
+          console.log("AI Commentary:", commentary);
+        })
+        .catch((error) => {
+          console.error("AI Commentary Error:", error.message);
+        });
 
       // Score predictions after six legal deliveries
       if (delivery.isLegal && match.legalBalls % 6 === 0) {
-        scoreCompletedOver(
-          "demo",
-          match.innings,
-          over
-        );
+        scoreCompletedOver("demo", match.innings, over);
       }
 
       console.log(

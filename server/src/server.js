@@ -1,6 +1,15 @@
 
 const express = require("express");
 const dotenv = require("dotenv");
+
+// Load environment variables FIRST
+dotenv.config();
+
+console.log(
+  "Gemini API key loaded:",
+  Boolean(process.env.GEMINI_API_KEY)
+);
+
 const cors = require("cors");
 
 const connectDB = require("./config/db");
@@ -21,9 +30,6 @@ const {
 const {
   initializeWebSocket
 } = require("./websocket/matchSocket");
-
-// Load environment variables
-dotenv.config();
 
 // Create Express application
 const app = express();
@@ -74,10 +80,10 @@ const startServer = async () => {
       console.log(`Server running on port ${PORT}`);
     });
 
-    // Initialize WebSocket on the same HTTP server
+    // Initialize WebSocket
     initializeWebSocket(server);
 
-    // Start automatic cricket simulator
+    // Start cricket simulator
     startBallSimulator();
 
   } catch (error) {

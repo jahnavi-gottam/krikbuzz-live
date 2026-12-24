@@ -1,3 +1,5 @@
+
+/* Global Reset */
 * {
   margin: 0;
   padding: 0;
@@ -10,6 +12,7 @@ body {
   color: #172033;
 }
 
+/* Navbar */
 .navbar {
   background: #101d35;
   color: white;
@@ -21,13 +24,17 @@ body {
 
 .navbar h1 {
   color: #35d07f;
+  font-weight: 800;
 }
 
 .navbar span {
   font-size: 12px;
   letter-spacing: 1px;
+  color: #ffffff;
+  font-weight: 600;
 }
 
+/* Main Layout */
 main {
   max-width: 1100px;
   margin: 40px auto;
@@ -36,33 +43,72 @@ main {
 
 main > h2 {
   margin-bottom: 20px;
+  color: #101d35;
+  font-size: 26px;
+  font-weight: 800;
 }
 
-.match-card {
-  background: white;
-  padding: 30px;
+/* Common Card Styling */
+.match-card,
+.chat-card,
+.prediction-card,
+.leaderboard-card {
+  background: #ffffff;
+  padding: 25px;
+  margin: 25px 0;
   border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+  color: #172033;
 }
 
-.live-label {
-  color: #e53935;
-  font-weight: bold;
-  margin-bottom: 15px;
+/* Card Headings */
+.match-card h2,
+.match-card h3,
+.chat-card h2,
+.prediction-card h2,
+.leaderboard-card h2 {
+  color: #101d35;
+  font-weight: 800;
+  opacity: 1;
 }
 
 .match-card h2 {
   margin-bottom: 20px;
 }
 
+.chat-card h2,
+.prediction-card h2,
+.leaderboard-card h2 {
+  font-size: 23px;
+  margin-bottom: 12px;
+}
+
+/* Match Scoreboard */
+.live-label {
+  color: #e53935;
+  font-weight: 800;
+  margin-bottom: 15px;
+}
+
 .match-card h1 {
   font-size: 38px;
   margin: 8px 0;
+  color: #101d35;
+  font-weight: 800;
 }
 
 .match-card p {
   margin-bottom: 10px;
+  color: #334155;
+  font-weight: 500;
 }
+
+.match-card h3 {
+  margin-top: 18px;
+  margin-bottom: 10px;
+}
+
+/* Recent Balls */
 .recent-balls {
   display: flex;
   gap: 12px;
@@ -79,6 +125,291 @@ main > h2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
+  font-weight: 800;
   border: 1px solid #a5d6a7;
+}
+
+/* Prediction Section */
+.prediction-card p {
+  color: #475569;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+.prediction-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prediction-card label {
+  color: #172033;
+  font-weight: 700;
+}
+
+.prediction-card input,
+.prediction-card select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 15px;
+}
+
+.prediction-card button {
+  padding: 12px;
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  background: #101d35;
+  color: white;
+  font-weight: 700;
+}
+
+.prediction-card button:hover {
+  background: #20365c;
+}
+
+.prediction-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Leaderboard Section */
+.leaderboard-card h2 {
+  color: #101d35 !important;
+  font-size: 23px;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+
+.leaderboard-card > p {
+  color: #475569;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 10px 0 18px;
+  opacity: 1;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.leaderboard-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.leaderboard-rank {
+  color: #101d35;
+  font-weight: 800;
+  min-width: 35px;
+}
+
+.leaderboard-item strong {
+  color: #172033;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.leaderboard-points {
+  color: #16834a;
+  font-weight: 800;
+}
+
+/* Fan Chat Section */
+.chat-card h2 {
+  color: #101d35 !important;
+  font-size: 23px;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+
+.chat-card > p {
+  color: #475569;
+  font-weight: 600;
+  margin: 10px 0;
+  opacity: 1;
+}
+
+.chat-messages {
+  height: 300px;
+  overflow-y: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 15px 0;
+  background: #ffffff;
+}
+
+.chat-message {
+  padding: 14px;
+  margin-bottom: 10px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.chat-message strong {
+  color: #101d35;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.chat-message p {
+  margin: 7px 0;
+  color: #263449;
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.chat-message small {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chat-card form {
+  display: flex;
+  gap: 10px;
+}
+
+.chat-card input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #172033;
+  background: #ffffff;
+  font-size: 15px;
+}
+
+.chat-card button {
+  padding: 10px 20px;
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  background: #101d35;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.chat-card button:hover {
+  background: #20365c;
+}
+
+.chat-card button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Login Section */
+.login-card {
+  max-width: 420px;
+  margin: 25px auto;
+  padding: 25px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+}
+
+.login-card h2 {
+  color: #101d35;
+  font-weight: 800;
+  margin-bottom: 18px;
+}
+
+.login-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-card input {
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+.login-card button {
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  background: #101d35;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+  .navbar {
+    padding: 15px 5%;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .navbar h1 {
+    font-size: 23px;
+  }
+
+  .navbar span {
+    font-size: 10px;
+  }
+
+  main {
+    margin: 20px auto;
+    padding: 0 12px;
+  }
+
+  .match-card,
+  .chat-card,
+  .prediction-card,
+  .leaderboard-card {
+    padding: 17px;
+    margin: 18px 0;
+  }
+
+  .match-card h1 {
+    font-size: 32px;
+  }
+
+  .leaderboard-item {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .leaderboard-item strong {
+    font-size: 14px;
+  }
+
+  .leaderboard-points {
+    font-size: 13px;
+  }
+
+  .chat-messages {
+    height: 260px;
+  }
+
+  .chat-card form {
+    flex-direction: column;
+  }
+
+  .chat-card button {
+    width: 100%;
+  }
 }
