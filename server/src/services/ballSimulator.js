@@ -3,11 +3,15 @@ const Match = require("../models/Match");
 const Ball = require("../models/ball");
 const { broadcastBall } = require("../websocket/matchSocket");
 const { scoreCompletedOver } = require("./predictionScoring");
-const { generateCommentary } = require("./aiService"); // AI COMMENTARY
+const { generateCommentary } = require("./aiService");
 
 // Prevent multiple simulator intervals
 let simulatorInterval = null;
 let isProcessingBall = false;
+
+// AI commentary rate limit
+let lastCommentaryAt = 0;
+const COMMENTARY_INTERVAL = 30 * 1000;
 
 // Create demo match if it does not exist
 const initializeDemoMatch = async () => {
@@ -177,18 +181,24 @@ const startBallSimulator = () => {
       // Broadcast ball immediately
       broadcastBall(savedBall);
 
-      // AI COMMENTARY: Generate and save in the background
-      generateCommentary(savedBall)
-        .then(async (commentary) => {
-          await Ball.findByIdAndUpdate(savedBall._id, {
-            commentary
-          });
+      // Generate AI commentary only once every 30 seconds
+      const now = Date.now();
 
-          console.log("AI Commentary:", commentary);
-        })
-        .catch((error) => {
-          console.error("AI Commentary Error:", error.message);
-        });
+      if (now - lastCommentaryAt >= COMMENTARY_INTERVAL) {
+        lastCommentaryAt = now;
+
+        generateCommentary(savedBall)
+          .then(async (commentary) => {
+            await Ball.findByIdAndUpdate(savedBall._id, {
+              commentary
+            });
+
+            console.log("AI Commentary:", commentary);
+          })
+          .catch((error) => {
+            console.error("AI Commentary Error:", error.message);
+          });
+      }
 
       // Score predictions after six legal deliveries
       if (delivery.isLegal && match.legalBalls % 6 === 0) {

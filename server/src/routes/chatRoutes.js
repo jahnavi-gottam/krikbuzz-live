@@ -7,11 +7,12 @@ const Chat = require("../models/Chat");
 const Match = require("../models/Match");
 const User = require("../models/User");
 const protect = require("../middleware/authmiddleware");
+const { moderateChatMessage } = require("../services/aiService");
 
 // Store message timestamps for each user
 const messageTracker = new Map();
 
-// Rate limiting function
+// Rate limiting: maximum 5 messages in 10 seconds
 const checkRateLimit = (userId) => {
   const now = Date.now();
   const windowMs = 10 * 1000;
@@ -19,20 +20,15 @@ const checkRateLimit = (userId) => {
 
   const timestamps = messageTracker.get(userId) || [];
 
-  // Keep only messages from the last 10 seconds
   const recentMessages = timestamps.filter(
     (timestamp) => now - timestamp < windowMs
   );
 
-  console.log("Recent messages:", recentMessages.length);
-
-  // Reject if user has already sent 5 messages
   if (recentMessages.length >= maxMessages) {
     messageTracker.set(userId, recentMessages);
     return false;
   }
 
-  // Record current message timestamp
   recentMessages.push(now);
   messageTracker.set(userId, recentMessages);
 
@@ -44,7 +40,6 @@ router.get("/:id/chat", protect, async (req, res) => {
   try {
     const matchId = req.params.id;
 
-    // Check whether match exists
     const match = await Match.findOne({ matchId });
 
     if (!match) {
@@ -53,7 +48,6 @@ router.get("/:id/chat", protect, async (req, res) => {
       });
     }
 
-    // Fetch latest 50 messages
     const messages = await Chat.find({ matchId })
       .sort({ createdAt: -1 })
       .limit(50)
@@ -81,28 +75,28 @@ router.post("/:id/chat", protect, async (req, res) => {
     const userId = req.user.id;
 
     // Validate message
-    if (!text || !text.trim()) {
+    if (!text || typeof text !== "string" || !text.trim()) {
       return res.status(400).json({
         message: "Message cannot be empty"
       });
     }
 
-    if (text.trim().length > 500) {
+    const cleanText = text.trim();
+
+    if (cleanText.length > 500) {
       return res.status(400).json({
         message: "Message cannot exceed 500 characters"
       });
     }
 
-    // Check rate limit
-    console.log("Rate limit checking user:", userId);
-
+    // Check rate limit before calling AI
     if (!checkRateLimit(userId)) {
       return res.status(429).json({
         message: "Too many messages. Please wait 10 seconds."
       });
     }
 
-    // Check match
+    // Check whether match exists
     const match = await Match.findOne({ matchId });
 
     if (!match) {
@@ -120,20 +114,39 @@ router.post("/:id/chat", protect, async (req, res) => {
       });
     }
 
-    // Save message
+    // AI chat moderation using Gemini
+    let moderation;
+
+    try {
+      moderation = await moderateChatMessage(cleanText);
+    } catch (error) {
+      console.error("AI Moderation Error:", error.message);
+
+      return res.status(503).json({
+        message: "Chat moderation is temporarily unavailable. Please try again."
+      });
+    }
+
+    // Reject inappropriate messages
+    if (!moderation.allowed) {
+      return res.status(422).json({
+        message: moderation.reason || "Your message was rejected by chat moderation."
+      });
+    }
+
+    // Save approved message
     const chat = await Chat.create({
       matchId,
       userId,
       userName: user.name,
-      text: text.trim()
+      text: cleanText,
+      isModerated: true
     });
 
     console.log("CHAT SAVED:", chat.text);
 
-    // Broadcast message to connected WebSocket clients
+    // Broadcast approved message to WebSocket clients
     broadcastChat(chat);
-
-    console.log("BROADCAST FUNCTION CALLED");
 
     return res.status(201).json({
       message: "Chat message sent successfully",
