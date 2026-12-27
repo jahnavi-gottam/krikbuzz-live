@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
 import "./App.css";
 
-const API = "http://localhost:5000/api";
-const WS = "ws://localhost:5000";
-
+const API = "https://krikbuzz-live-caqb.onrender.com/api";
+const WS = "wss://krikbuzz-live-caqb.onrender.com";
 function App() {
   const [token, setToken] = useState(() =>
     localStorage.getItem("user")
